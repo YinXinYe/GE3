@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ghibli Park Itinerary Builder</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="style.css" rel="stylesheet">
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+</head>
+<body>
+
+<div id="app">
+
+    <div class="container main-wrapper">
+        
+        <h1 class="text-center ghibli-title">Ghibli Park Itinerary Builder</h1>
+
+        <!-- Accordion -->
+        <div class="accordion mb-4" id="ghibliAccordion">
+            
+            <!-- Accordion Item 1 -->
+            <div class="accordion-item">
+                <h2 class="accordion-header" id="headingOne">
+                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseOne" aria-expanded="false" aria-controls="collapseOne">
+                        Personal Details
+                    </button>
+                </h2>
+                <div id="collapseOne" class="accordion-collapse collapse" aria-labelledby="headingOne" data-bs-parent="#ghibliAccordion">
+                    <div class="accordion-body">
+                        <form @submit.prevent>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Full Name</label>
+                                    <input type="text" class="form-control" v-model="form.fullName" placeholder="Enter your full name">
+                                    <span class="text-danger" v-if="errors.fullName">{{ errors.fullName }}</span>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Date of Birth</label>
+                                    <input type="date" class="form-control" v-model="form.dob">
+                                    <span class="text-danger" v-if="errors.dob">{{ errors.dob }}</span>
+                                </div>
+                                <div class="col-md-12 mb-3">
+                                    <label class="form-label d-block">Gender</label>
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input" type="radio" value="Male" v-model="form.gender">
+                                        <label class="form-check-label">Male</label>
+                                    </div>
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input" type="radio" value="Female" v-model="form.gender">
+                                        <label class="form-check-label">Female</label>
+                                    </div>
+                                    <span class="text-danger d-block mt-1" v-if="errors.gender">{{ errors.gender }}</span>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Accordion Item 2 -->
+            <div class="accordion-item">
+                <h2 class="accordion-header" id="headingTwo">
+                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseTwo" aria-expanded="false" aria-controls="collapseTwo">
+                        Ghibli Park Selection
+                    </button>
+                </h2>
+                <div id="collapseTwo" class="accordion-collapse collapse" aria-labelledby="headingTwo" data-bs-parent="#ghibliAccordion">
+                    <div class="accordion-body">
+                        <p class="mb-2">Click a place to select it. Click it again to deselect it.</p>
+                        <span class="text-danger d-block mb-3" v-if="errors.places">{{ errors.places }}</span>
+                        
+                        <div v-if="isLoadingPlaces" class="text-center my-3">
+                            <div class="spinner-border text-dark" role="status"></div>
+                            <p>Loading places...</p>
+                        </div>
+                        <div v-if="placesError" class="alert alert-danger">{{ placesError }}</div>
+
+                        <div class="row" v-if="!isLoadingPlaces && !placesError">
+                            <div class="col-md-4 mb-4" v-for="place in places" :key="place.id">
+                                <div class="card h-100 place-card"
+                                     :class="{'card-selected': isSelected(place)}"
+                                     @click="togglePlace(place)">
+                                    <img :src="place.image" class="card-img-top" :alt="place.name" style="height: 180px; object-fit: cover;">
+                                    <div class="card-body">
+                                        <h6 class="card-title fw-bold">{{ place.name }}</h6>
+                                        <p class="card-text small">{{ place.description }}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Accordion Item 3 -->
+            <div class="accordion-item">
+                <h2 class="accordion-header" id="headingThree">
+                    <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#collapseThree" aria-expanded="true" aria-controls="collapseThree">
+                        Visitors Details
+                    </button>
+                </h2>
+                <div id="collapseThree" class="accordion-collapse collapse " aria-labelledby="headingThree" data-bs-parent="#ghibliAccordion">
+                    <div class="accordion-body">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Total Visitors</label>
+                                <input type="number" class="form-control" v-model="form.totalVisitors" min="1">
+                                <span class="text-danger" v-if="errors.totalVisitors">{{ errors.totalVisitors }}</span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Number of Children</label>
+                                <input type="number" class="form-control" v-model="form.children" min="0">
+                                <span class="text-danger" v-if="errors.children">{{ errors.children }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Accordion Item 4 -->
+            <div class="accordion-item">
+                <h2 class="accordion-header" id="headingFour">
+                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseFour" aria-expanded="false" aria-controls="collapseFour">
+                        Accommodation
+                    </button>
+                </h2>
+                <div id="collapseFour" class="accordion-collapse collapse" aria-labelledby="headingFour" data-bs-parent="#ghibliAccordion">
+                    <div class="accordion-body">
+                        <div class="mb-3">
+                            <label class="form-label">Select Accommodation</label>
+                            <select class="form-select" v-model="form.accommodation">
+                                <option value="" disabled>-- Choose accommodation --</option>
+                                <option v-for="option in accommodationOptions" :key="option" :value="option">{{ option }}</option>
+                            </select>
+                            <span class="text-danger" v-if="errors.accommodation">{{ errors.accommodation }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Accordion Item 5 -->
+            <div class="accordion-item">
+                <h2 class="accordion-header" id="headingFive">
+                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseFive" aria-expanded="false" aria-controls="collapseFive">
+                        Payment Details
+                    </button>
+                </h2>
+                <div id="collapseFive" class="accordion-collapse collapse" aria-labelledby="headingFive" data-bs-parent="#ghibliAccordion">
+                    <div class="accordion-body">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Name on Card</label>
+                                <input type="text" class="form-control" v-model="form.cardName" placeholder="Name on card">
+                                <span class="text-danger" v-if="errors.cardName">{{ errors.cardName }}</span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Card Number</label>
+                                <input type="text" class="form-control" v-model="form.cardNumber" placeholder="1234 5678 9012 3456">
+                                <span class="text-danger" v-if="errors.cardNumber">{{ errors.cardNumber }}</span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Expiration Date</label>
+                                <input type="month" class="form-control" v-model="form.expDate">
+                                <span class="text-danger" v-if="errors.expDate">{{ errors.expDate }}</span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">CVC</label>
+                                <input type="password" class="form-control" v-model="form.cvc" placeholder="123">
+                                <span class="text-danger" v-if="errors.cvc">{{ errors.cvc }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Generate Button -->
+        <div class="text-center">
+            <button class="btn-generate" @click="generateItinerary">Generate Itinerary</button>
+        </div>
+        
+        <!-- error information -->
+        <div v-if="generalError" class="alert error-alert mt-4 text-center">
+            {{ generalError }}
+        </div>
+
+    </div>
+
+
+    <div v-if="showSummary" class="container card summary-card mb-5 p-4 mx-auto" style="max-width: 800px;">
+        <h2 class="text-success fw-bold text-center mb-4">Your Ghibli Park Itinerary</h2>
+        
+        <h5 class="text-success fw-bold mt-2">Personal Details</h5>
+        <p class="mb-1"><strong>Name:</strong> {{ form.fullName }}</p>
+        <p class="mb-1"><strong>Gender:</strong> {{ form.gender }}</p>
+        <p class="mb-3"><strong>Date of Birth:</strong> {{ form.dob }}</p>
+
+        <h5 class="text-success fw-bold">Selected Park Places</h5>
+        <ul class="mb-3">
+            <li v-for="place in selectedPlaces" :key="place.id">{{ place.name }}</li>
+        </ul>
+
+        <h5 class="text-success fw-bold">Visitors Details</h5>
+        <p class="mb-1"><strong>Total Visitors:</strong> {{ form.totalVisitors }}</p>
+        <p class="mb-3"><strong>Children:</strong> {{ form.children }}</p>
+
+        <h5 class="text-success fw-bold">Accommodation</h5>
+        <p class="mb-3"><strong>Selected Option:</strong> {{ form.accommodation }}</p>
+
+        <h5 class="text-success fw-bold">Payment Details</h5>
+        <p class="mb-1"><strong>Name on Card:</strong> {{ form.cardName }}</p>
+        <p class="mb-1"><strong>Card Number:</strong> {{ maskCardNumber(form.cardNumber) }}</p>
+        <p class="mb-1"><strong>Expiration Date:</strong> {{ form.expDate }}</p>
+        <p class="mb-1"><strong>CVC:</strong> Provided</p>
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
